@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Take & Keep — Frame Designer 400×1250</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #111; color: #eee; font-family: 'Segoe UI', sans-serif; display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar { width: 280px; background: #1a1a2e; padding: 20px; overflow-y: auto; border-right: 2px solid #333; flex-shrink: 0; }
+    .sidebar h1 { font-size: 18px; margin-bottom: 4px; color: #ff69b4; }
+    .sidebar h2 { font-size: 13px; color: #aaa; margin-bottom: 16px; font-weight: normal; }
+    .sidebar h3 { font-size: 12px; color: #ff69b4; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+    .slot-info { background: #222; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 11px; }
+    .slot-info .label { color: #ff69b4; font-weight: bold; }
+    .slot-info .coords { color: #888; margin-top: 2px; }
+
+    .btn { display: block; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; margin-bottom: 8px; transition: all 0.2s; }
+    .btn-primary { background: #ff69b4; color: #fff; }
+    .btn-primary:hover { background: #ff1493; }
+    .btn-secondary { background: #333; color: #fff; }
+    .btn-secondary:hover { background: #444; }
+    .btn-outline { background: transparent; border: 2px solid #ff69b4; color: #ff69b4; }
+    .btn-outline:hover { background: #ff69b4; color: #fff; }
+
+    .toggle-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 11px; }
+    .toggle-row input { accent-color: #ff69b4; }
+
+    .color-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 11px; }
+    .color-row input[type=color] { width: 30px; height: 24px; border: none; cursor: pointer; background: none; }
+
+    /* ── Main Canvas Area ── */
+    .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 12px; }
+    .canvas-wrapper { position: relative; background: repeating-conic-gradient(#333 0% 25%, #222 0% 50%) 50% / 20px 20px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 40px rgba(255,105,180,0.15); }
+    canvas { display: block; }
+    .status { font-size: 11px; color: #666; }
+  </style>
+</head>
+<body>
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <h1>Frame Designer</h1>
+    <h2>Take & Keep — 400 × 1250px</h2>
+
+    <h3>Photo Slots (lubang foto)</h3>
+    <div class="slot-info">
+      <div class="label">Slot 1</div><div class="coords">x: 30, y: 30 — 340 × 255px</div>
+    </div>
+    <div class="slot-info">
+      <div class="label">Slot 2</div><div class="coords">x: 30, y: 295 — 340 × 255px</div>
+    </div>
+    <div class="slot-info">
+      <div class="label">Slot 3</div><div class="coords">x: 30, y: 560 — 340 × 255px</div>
+    </div>
+    <div class="slot-info">
+      <div class="label">Slot 4</div><div class="coords">x: 30, y: 825 — 340 × 255px</div>
+    </div>
+    <div class="slot-info">
+      <div class="label">Footer Text</div><div class="coords">y: ~1190 — centered, 22px font</div>
+    </div>
+
+    <h3>Guide Options</h3>
+    <div class="toggle-row">
+      <input type="checkbox" id="showSlots" checked>
+      <label for="showSlots">Show slot areas</label>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="showGrid" checked>
+      <label for="showGrid">Show grid lines</label>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="showLabels" checked>
+      <label for="showLabels">Show labels</label>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="showSafeZone">
+      <label for="showSafeZone">Show safe zone (10px margin)</label>
+    </div>
+
+    <h3>Background</h3>
+    <div class="color-row">
+      <input type="color" id="bgColor" value="#ffe0ec">
+      <label>Solid color</label>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="bgTransparent" checked>
+      <label for="bgTransparent">Transparent background</label>
+    </div>
+
+    <h3>Slot Style</h3>
+    <div class="color-row">
+      <input type="color" id="slotBorderColor" value="#ff1493">
+      <label>Border color</label>
+    </div>
+    <div class="toggle-row">
+      <label>Border width:</label>
+      <input type="number" id="slotBorderW" value="3" min="1" max="10" style="width:50px; background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:2px 4px;">
+    </div>
+    <div class="toggle-row">
+      <label>Corner radius:</label>
+      <input type="number" id="slotRadius" value="12" min="0" max="40" style="width:50px; background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:2px 4px;">
+    </div>
+
+    <h3>Export</h3>
+    <button class="btn btn-primary" onclick="downloadFrame()">Download Frame PNG</button>
+    <button class="btn btn-secondary" onclick="downloadTemplate()">Download Template Guide</button>
+    <button class="btn btn-outline" onclick="downloadWithSamplePhotos()">Preview with Sample Photos</button>
+
+    <h3>Tips</h3>
+    <div class="slot-info" style="line-height: 1.6;">
+      1. Desain frame kamu di canvas 400×1250px<br>
+      2. Area <span style="color:#ff69b4">kotak merah</span> = lubang foto (harus transparan)<br>
+      3. Sisanya = dekorasi frame kamu<br>
+      4. Export sebagai PNG transparan<br>
+      5. Upload ke Supabase bucket "frames"
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+    <div class="canvas-wrapper">
+      <canvas id="frame" width="400" height="1250"></canvas>
+    </div>
+    <div class="status">400 × 1250px — Transparent areas = photo slots</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('frame');
+    const ctx = canvas.getContext('2d');
+    const W = 400, H = 1250;
+
+    const SLOTS = [
+      { x: 30, y: 30,  w: 340, h: 255, label: 'Photo 1' },
+      { x: 30, y: 295, w: 340, h: 255, label: 'Photo 2' },
+      { x: 30, y: 560, w: 340, h: 255, label: 'Photo 3' },
+      { x: 30, y: 825, w: 340, h: 255, label: 'Photo 4' },
+    ];
+
+    // ── Listeners ──
+    document.querySelectorAll('.sidebar input').forEach(el => {
+      el.addEventListener('change', draw);
+      el.addEventListener('input', draw);
+    });
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function draw() {
+      const showSlots = document.getElementById('showSlots').checked;
+      const showGrid = document.getElementById('showGrid').checked;
+      const showLabels = document.getElementById('showLabels').checked;
+      const showSafeZone = document.getElementById('showSafeZone').checked;
+      const bgTransparent = document.getElementById('bgTransparent').checked;
+      const bgColor = document.getElementById('bgColor').value;
+      const slotBorderColor = document.getElementById('slotBorderColor').value;
+      const slotBorderW = parseInt(document.getElementById('slotBorderW').value) || 3;
+      const slotRadius = parseInt(document.getElementById('slotRadius').value) || 0;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Background
+      if (!bgTransparent) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Safe zone
+      if (showSafeZone) {
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 0, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(10, 10, W - 20, H - 20);
+        ctx.restore();
+        if (showLabels) {
+          ctx.fillStyle = 'rgba(255, 255, 0, 0.6)';
+          ctx.font = '9px sans-serif';
+          ctx.fillText('safe zone (10px)', 14, 22);
+        }
+      }
+
+      // Grid lines
+      if (showGrid) {
+        ctx.save();
+        ctx.setLineDash([2, 4]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1;
+        // Horizontal center
+        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+        // Vertical guides at slot edges
+        [30, 370].forEach(x => {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        });
+        // Horizontal at slot boundaries
+        SLOTS.forEach(s => {
+          ctx.beginPath(); ctx.moveTo(0, s.y); ctx.lineTo(W, s.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, s.y + s.h); ctx.lineTo(W, s.y + s.h); ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Slot areas
+      if (showSlots) {
+        SLOTS.forEach((slot, i) => {
+          // Semi-transparent fill to indicate photo area
+          ctx.save();
+          ctx.globalAlpha = 0.15;
+          ctx.fillStyle = slotBorderColor;
+          roundRect(slot.x, slot.y, slot.w, slot.h, slotRadius);
+          ctx.fill();
+          ctx.restore();
+
+          // Border
+          ctx.save();
+          ctx.setLineDash([6, 3]);
+          ctx.strokeStyle = slotBorderColor;
+          ctx.lineWidth = slotBorderW;
+          roundRect(slot.x, slot.y, slot.w, slot.h, slotRadius);
+          ctx.stroke();
+          ctx.restore();
+
+          // Label
+          if (showLabels) {
+            ctx.fillStyle = slotBorderColor;
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(slot.label, slot.x + slot.w / 2, slot.y + slot.h / 2 - 10);
+            ctx.font = '11px sans-serif';
+            ctx.globalAlpha = 0.7;
+            ctx.fillText(`${slot.w}×${slot.h}px`, slot.x + slot.w / 2, slot.y + slot.h / 2 + 10);
+            ctx.globalAlpha = 1;
+            ctx.textAlign = 'left';
+          }
+        });
+
+        // Footer zone
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(30, 1100, 340, 120);
+        ctx.restore();
+        if (showLabels) {
+          ctx.fillStyle = 'rgba(255,255,255,0.5)';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Footer Text Zone', W / 2, 1160);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // Corner marks
+      const markLen = 15;
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 1;
+      // Top-left
+      ctx.beginPath(); ctx.moveTo(0, markLen); ctx.lineTo(0, 0); ctx.lineTo(markLen, 0); ctx.stroke();
+      // Top-right
+      ctx.beginPath(); ctx.moveTo(W - markLen, 0); ctx.lineTo(W, 0); ctx.lineTo(W, markLen); ctx.stroke();
+      // Bottom-left
+      ctx.beginPath(); ctx.moveTo(0, H - markLen); ctx.lineTo(0, H); ctx.lineTo(markLen, H); ctx.stroke();
+      // Bottom-right
+      ctx.beginPath(); ctx.moveTo(W - markLen, H); ctx.lineTo(W, H); ctx.lineTo(W, H - markLen); ctx.stroke();
+
+      // Size label
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('400 × 1250', W - 5, H - 5);
+      ctx.textAlign = 'left';
+    }
+
+    function downloadFrame() {
+      // Export with transparent slots cut out (for use as frame overlay)
+      const tmpCanvas = document.createElement('canvas');
+      tmpCanvas.width = W;
+      tmpCanvas.height = H;
+      const tmpCtx = tmpCanvas.getContext('2d');
+
+      // Copy current canvas
+      tmpCtx.drawImage(canvas, 0, 0);
+
+      // Cut out slot areas (make them transparent)
+      tmpCtx.globalCompositeOperation = 'destination-out';
+      const slotRadius = parseInt(document.getElementById('slotRadius').value) || 0;
+      SLOTS.forEach(slot => {
+        tmpCtx.beginPath();
+        if (slotRadius > 0) {
+          roundRectOn(tmpCtx, slot.x, slot.y, slot.w, slot.h, slotRadius);
+        } else {
+          tmpCtx.rect(slot.x, slot.y, slot.w, slot.h);
+        }
+        tmpCtx.fill();
+      });
+
+      const link = document.createElement('a');
+      link.download = 'my-frame-400x1250.png';
+      link.href = tmpCanvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function downloadTemplate() {
+      // Just the guide (transparent bg + slot outlines)
+      const bgTransparent = document.getElementById('bgTransparent');
+      const wasChecked = bgTransparent.checked;
+      bgTransparent.checked = true;
+      draw();
+
+      const link = document.createElement('a');
+      link.download = 'template-guide-400x1250.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+
+      bgTransparent.checked = wasChecked;
+      draw();
+    }
+
+    function downloadWithSamplePhotos() {
+      const tmpCanvas = document.createElement('canvas');
+      tmpCanvas.width = W;
+      tmpCanvas.height = H;
+      const tmpCtx = tmpCanvas.getContext('2d');
+
+      // Background
+      const bgTransparent = document.getElementById('bgTransparent').checked;
+      if (!bgTransparent) {
+        tmpCtx.fillStyle = document.getElementById('bgColor').value;
+        tmpCtx.fillRect(0, 0, W, H);
+      } else {
+        tmpCtx.fillStyle = '#f4f4f5';
+        tmpCtx.fillRect(0, 0, W, H);
+      }
+
+      // Draw sample colored rectangles in slot positions
+      const colors = ['#ff6b6b', '#ffa94d', '#69db7c', '#74c0fc'];
+      const slotRadius = parseInt(document.getElementById('slotRadius').value) || 0;
+      SLOTS.forEach((slot, i) => {
+        tmpCtx.save();
+        tmpCtx.beginPath();
+        if (slotRadius > 0) {
+          roundRectOn(tmpCtx, slot.x, slot.y, slot.w, slot.h, slotRadius);
+        } else {
+          tmpCtx.rect(slot.x, slot.y, slot.w, slot.h);
+        }
+        tmpCtx.clip();
+        tmpCtx.fillStyle = colors[i];
+        tmpCtx.fillRect(slot.x, slot.y, slot.w, slot.h);
+        tmpCtx.fillStyle = '#fff';
+        tmpCtx.font = 'bold 20px sans-serif';
+        tmpCtx.textAlign = 'center';
+        tmpCtx.textBaseline = 'middle';
+        tmpCtx.fillText(`Photo ${i + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+        tmpCtx.restore();
+      });
+
+      // Draw current frame design on top (without guide cutouts)
+      tmpCtx.drawImage(canvas, 0, 0);
+      // Cut out slots from the overlay to show photos
+      tmpCtx.globalCompositeOperation = 'destination-out';
+      SLOTS.forEach(slot => {
+        tmpCtx.beginPath();
+        if (slotRadius > 0) {
+          roundRectOn(tmpCtx, slot.x, slot.y, slot.w, slot.h, slotRadius);
+        } else {
+          tmpCtx.rect(slot.x, slot.y, slot.w, slot.h);
+        }
+        tmpCtx.fill();
+      });
+      tmpCtx.globalCompositeOperation = 'source-over';
+
+      // Re-draw colored slots behind
+      const tmpCanvas2 = document.createElement('canvas');
+      tmpCanvas2.width = W;
+      tmpCanvas2.height = H;
+      const tmpCtx2 = tmpCanvas2.getContext('2d');
+      tmpCtx2.fillStyle = '#f4f4f5';
+      tmpCtx2.fillRect(0, 0, W, H);
+      SLOTS.forEach((slot, i) => {
+        tmpCtx2.save();
+        tmpCtx2.beginPath();
+        if (slotRadius > 0) roundRectOn(tmpCtx2, slot.x, slot.y, slot.w, slot.h, slotRadius);
+        else tmpCtx2.rect(slot.x, slot.y, slot.w, slot.h);
+        tmpCtx2.clip();
+        tmpCtx2.fillStyle = colors[i];
+        tmpCtx2.fillRect(slot.x, slot.y, slot.w, slot.h);
+        tmpCtx2.fillStyle = '#fff';
+        tmpCtx2.font = 'bold 20px sans-serif';
+        tmpCtx2.textAlign = 'center';
+        tmpCtx2.textBaseline = 'middle';
+        tmpCtx2.fillText(`Photo ${i + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+        tmpCtx2.restore();
+      });
+      tmpCtx2.drawImage(tmpCanvas, 0, 0);
+
+      const link = document.createElement('a');
+      link.download = 'frame-preview-with-photos.png';
+      link.href = tmpCanvas2.toDataURL('image/png');
+      link.click();
+    }
+
+    function roundRectOn(c, x, y, w, h, r) {
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    // Initial draw
+    draw();
+  </script>
+</body>
+</html>
